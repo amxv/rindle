@@ -6,6 +6,11 @@ category: Reference
 summary: Changes in the first release and future updates.
 ---
 
+## 0.1.3 (November 30, 2026)
+
+- Hidden Safari closes sooner during download-only syncs when its history service reports no pending iCloud notifications.
+- Uploads now start checking the local sync checkpoint 95 seconds after the heartbeat, down from 110 seconds.
+
 ## 0.1.2 — October 24, 2026
 
 - Immediately re-hide Safari after its harmless Apple.com heartbeat so the window no longer remains visible during the background iCloud sync wait. No additional macOS privacy permissions are required.

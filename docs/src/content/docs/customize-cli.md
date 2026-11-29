@@ -45,6 +45,8 @@ New Chromium URLs are added to the local Safari history database **as history re
 
 The background job can launch Safari discreetly to encourage iCloud history upload and download. It visits only a uniquely tagged Apple.com URL as a heartbeat. It checks that the heartbeat belongs to the same or newer local history generation than the inserted records, allowing a second harmless heartbeat if the first was too early.
 
+On a download-only run, Rindle checks the local macOS log for Safari's history service reporting no pending iCloud notifications since launch. When it sees that message, it closes its hidden Safari session early. Otherwise it allows a minute for incoming history. Uploads give Safari at least 95 seconds after the heartbeat for its iCloud idle timer, then check the local sync checkpoint.
+
 A local `last_synced_generation` checkpoint is **not** proof that the URL reached an iPhone. Apple controls the iCloud delivery timeline. Our acceptance test checked the resulting history suggestion on an actual iPhone, then tested a fresh visit in the opposite direction.
 
 ## Privacy and compatibility limits

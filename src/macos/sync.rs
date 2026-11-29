@@ -15,7 +15,7 @@ const HEARTBEAT_PREFIX: &str = "https://www.apple.com/?rindle-sync-heartbeat=";
 const MAX_SYNC_WAIT: Duration = Duration::from_secs(150);
 // Safari's Cloud History idle-sync delay is about 90 seconds on tested macOS.
 // An early local checkpoint is not an iCloud delivery acknowledgment.
-const MIN_IDLE_AFTER_HEARTBEAT: Duration = Duration::from_secs(110);
+const MIN_IDLE_AFTER_HEARTBEAT: Duration = Duration::from_secs(95);
 // iCloud History pull is asynchronous; a very short launch occasionally
 // misses remote visits even though Safari did start. Allow the daemon time
 // to finish its first inbound fetch before reading the remote-origin rows.
@@ -248,19 +248,66 @@ end tell"#;
     }
 }
 
-fn wait_for_checkpoint(generation: i64) -> Result<bool> {
+fn wait_for_checkpoint(generation: i64) -> bool {
     let start = Instant::now();
-    let mut checkpoint_seen = false;
-    while start.elapsed() < MAX_SYNC_WAIT {
-        thread::sleep(Duration::from_secs(5));
+    thread::sleep(MIN_IDLE_AFTER_HEARTBEAT);
+    loop {
         if backend::Backend::synced_generation_read_only().is_ok_and(|last| last >= generation) {
-            checkpoint_seen = true;
+            return true;
         }
-        if checkpoint_seen && start.elapsed() >= MIN_IDLE_AFTER_HEARTBEAT {
-            return Ok(true);
+        let remaining = MAX_SYNC_WAIT.saturating_sub(start.elapsed());
+        if remaining.is_zero() {
+            return false;
         }
+        thread::sleep(remaining.min(Duration::from_secs(5)));
     }
-    Ok(checkpoint_seen)
+}
+
+// The history daemon reports when it has checked for queued iCloud pushes.
+// Limit the query to this user's launch window and one URL-free message.
+fn no_pending_history_push(launch: Instant) -> bool {
+    let Ok(identity) = Command::new("/usr/bin/id").arg("-u").output() else {
+        return false;
+    };
+    if !identity.status.success() {
+        return false;
+    }
+    let Ok(uid) = String::from_utf8_lossy(&identity.stdout)
+        .trim()
+        .parse::<u32>()
+    else {
+        return false;
+    };
+    let predicate = format!(
+        r#"userID == {uid} AND process == "com.apple.Safari.History" AND subsystem == "com.apple.Safari" AND category == "CloudHistory" AND eventMessage == "No pending push notifications.""#
+    );
+    Command::new("/usr/bin/log")
+        .args([
+            "show",
+            "--last",
+            &format!("{}s", launch.elapsed().as_secs()),
+            "--style",
+            "ndjson",
+            "--predicate",
+            &predicate,
+        ])
+        .output()
+        .is_ok_and(|result| {
+            result.status.success()
+                && result.stdout.split(|b| *b == b'\n').any(|line| {
+                    serde_json::from_slice::<serde_json::Value>(line).is_ok_and(|event| {
+                        event["eventMessage"] == "No pending push notifications."
+                            && event["userID"] == uid
+                    })
+                })
+        })
+}
+
+fn wait_for_incoming(launch: Instant) {
+    thread::sleep(Duration::from_secs(5).saturating_sub(launch.elapsed()));
+    if !no_pending_history_push(launch) {
+        thread::sleep(ICLOUD_FETCH_WARMUP.saturating_sub(launch.elapsed()));
+    }
 }
 
 pub fn run(dry_run: bool, limit: usize) -> Result<()> {
@@ -333,9 +380,10 @@ pub fn run(dry_run: bool, limit: usize) -> Result<()> {
             );
         }
     } else {
-        let _session = HiddenSafari::start(pending)?;
+        let launch = Instant::now();
+        let session = HiddenSafari::start(pending)?;
         if let Some(generation) = pending {
-            if wait_for_checkpoint(generation)? {
+            if wait_for_checkpoint(generation) {
                 println!(
                     "Safari's LOCAL sync checkpoint reached generation {generation}; this does NOT confirm delivery to your iPhone."
                 );
@@ -345,8 +393,9 @@ pub fn run(dry_run: bool, limit: usize) -> Result<()> {
                 );
             }
         } else {
-            thread::sleep(ICLOUD_FETCH_WARMUP);
+            wait_for_incoming(launch);
         }
+        drop(session);
         // Safari's launch pulls new iCloud history into the local SQLite store.
         // Stage the refreshed records after the fetch, not only before launch.
         let refreshed = backend::Backend::open()?.remote_urls()?;
