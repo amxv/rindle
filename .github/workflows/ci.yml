@@ -65,9 +65,9 @@ jobs:
       - name: Test
         run: cargo test --locked
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Extension tests
         run: node --test extension/*.test.mjs
