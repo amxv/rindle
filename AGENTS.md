@@ -36,7 +36,7 @@ The Rust stable channel is configured in `rust-toolchain.toml`. Use Rust 2024, n
 
 ## Releases and docs
 
-Direct distribution produces **Apple Silicon and Intel macOS** per-architecture tarballs, each containing the Rust CLI and ad-hoc-signed, sandboxed `ScopedSafariHelper.app`, plus SHA-256 checksums and a website-hosted shell installer. No Developer ID, notarization, automatic Gatekeeper disabling or quarantine stripping. Browser downloads of an `.app` can still be blocked; the verified curl/tar installation path normally has no browser quarantine attribute. No Windows/Linux artifacts, npm/crates.io publishing or menu bar app. Built-in `upgrade` and optional daily `auto-update` are separate from three-hour history sync and must preserve user opt-outs.
+Direct distribution produces one **Apple silicon macOS** tarball (Intel Macs are not supported), containing the Rust CLI and ad-hoc-signed, sandboxed `ScopedSafariHelper.app`, plus a SHA-256 checksum and a website-hosted shell installer. No Developer ID, notarization, automatic Gatekeeper disabling or quarantine stripping. Browser downloads of an `.app` can still be blocked; the verified curl/tar installation path normally has no browser quarantine attribute. No Windows/Linux artifacts, npm/crates.io publishing or menu bar app. Built-in `upgrade` and optional daily `auto-update` are separate from three-hour history sync and must preserve user opt-outs.
 
 For releases, follow `.agents/skills/release/SKILL.md`. The hand-authored `.github/workflows/release.yml` is the authoritative release graph; update and test it directly (no cargo-dist generation).
 

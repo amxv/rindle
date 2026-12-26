@@ -1,5 +1,5 @@
 # macOS distribution: ad-hoc-signed sandboxed helper and Rust CLI bundled
-# together in one SHA-256-verified tarball per architecture.
+# together in one SHA-256-verified tarball for Apple silicon.
 name: Release
 
 on:
@@ -13,16 +13,8 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.target }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            runner: macos-15
-          - target: x86_64-apple-darwin
-            runner: macos-15-intel
+    name: Build aarch64-apple-darwin
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,16 +24,16 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin
 
       - name: Package CLI and ad-hoc-signed sandboxed app
         shell: bash
-        run: ./scripts/package-release.sh '${{ matrix.target }}'
+        run: ./scripts/package-release.sh
 
       - name: Smoke test checksummed archive and installer
         shell: bash
         env:
-          TARGET: ${{ matrix.target }}
+          TARGET: aarch64-apple-darwin
         run: |
           set -euo pipefail
           archive="target/distrib/rindle-${TARGET}.tar.gz"
@@ -64,12 +56,8 @@ jobs:
           codesign --verify --strict --deep "$app"
           signature=$(codesign -dv --verbose=2 "$app" 2>&1)
           [[ "$signature" == *'Signature=adhoc'* ]]
-          case "$TARGET" in
-            aarch64-apple-darwin) arch=arm64 ;;
-            x86_64-apple-darwin) arch=x86_64 ;;
-          esac
-          lipo "$smoke/bin/rindle" -verify_arch "$arch"
-          lipo "$app/Contents/MacOS/RindleScopedProbe" -verify_arch "$arch"
+          lipo "$smoke/bin/rindle" -verify_arch arm64
+          lipo "$app/Contents/MacOS/RindleScopedProbe" -verify_arch arm64
           if find "$smoke" -name 'History.db' -o -name '*.sqlite' | grep -q .; then
             echo 'Release installer must not bundle Safari databases' >&2
             exit 1
@@ -78,10 +66,10 @@ jobs:
       - name: Upload release assets
         uses: actions/upload-artifact@v7
         with:
-          name: rindle-${{ matrix.target }}
+          name: rindle-aarch64-apple-darwin
           path: |
-            target/distrib/rindle-${{ matrix.target }}.tar.gz
-            target/distrib/rindle-${{ matrix.target }}.tar.gz.sha256
+            target/distrib/rindle-aarch64-apple-darwin.tar.gz
+            target/distrib/rindle-aarch64-apple-darwin.tar.gz.sha256
           if-no-files-found: error
 
   publish:
@@ -101,15 +89,13 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Require both macOS architectures and their SHA-256 sidecars
+      - name: Require the archive and its SHA-256 sidecar
         shell: bash
         run: |
           set -euo pipefail
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            test -s "dist/rindle-${target}.tar.gz"
-            test -s "dist/rindle-${target}.tar.gz.sha256"
-            (cd dist && sha256sum -c "rindle-${target}.tar.gz.sha256")
-          done
+          test -s dist/rindle-aarch64-apple-darwin.tar.gz
+          test -s dist/rindle-aarch64-apple-darwin.tar.gz.sha256
+          (cd dist && sha256sum -c rindle-aarch64-apple-darwin.tar.gz.sha256)
           cp docs/public/install.sh dist/rindle-installer.sh
           chmod 755 dist/rindle-installer.sh
 
@@ -126,6 +112,4 @@ jobs:
             --generate-notes \
             dist/rindle-aarch64-apple-darwin.tar.gz \
             dist/rindle-aarch64-apple-darwin.tar.gz.sha256 \
-            dist/rindle-x86_64-apple-darwin.tar.gz \
-            dist/rindle-x86_64-apple-darwin.tar.gz.sha256 \
             dist/rindle-installer.sh

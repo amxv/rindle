@@ -4,7 +4,7 @@ const generatedIdentity = {
   description: "Safari on your iPhone. Dia on your Mac. One browsing history, quietly kept in sync. Private, local, and open source.",
   repoUrl: "https://github.com/amxv/rindle",
   footerText: "Your history, wherever you are. No extra cloud, no extra account.",
-  distributionText: "Open source for macOS. Apple Silicon and Intel."
+  distributionText: "Open source for Macs with Apple silicon."
 } as const;
 
 export const siteConfig = {

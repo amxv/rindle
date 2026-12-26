@@ -7,16 +7,19 @@ set -eu
 [ "$(uname -s)" = Darwin ] || { echo 'Rindle requires macOS.' >&2; exit 1; }
 mode=${1:-install}
 case "$mode" in install|upgrade|--check) ;; *) echo 'Usage: install.sh [upgrade|--check]' >&2; exit 2 ;; esac
+# uname -m says x86_64 in a Rosetta terminal too, so ask for the chip itself.
+if [ "$(uname -m)" = x86_64 ] && [ "$(PATH="$PATH:/usr/sbin" sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]; then
+  if [ "$mode" = install ]; then echo 'Rindle needs a Mac with Apple silicon.' >&2; exit 1; fi
+  # Copies installed earlier run this script to upgrade: they stay as they are.
+  echo 'No newer version of Rindle is available for Intel Macs. The installed copy is unchanged.'
+  exit 0
+fi
 for cmd in curl tar shasum codesign lipo install open ditto; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Missing required macOS tool: $cmd" >&2; exit 1; }
 done
 
 repo=https://github.com/amxv/rindle
-case "$(uname -m)" in
-  arm64|aarch64) target=aarch64-apple-darwin ;;
-  x86_64) target=x86_64-apple-darwin ;;
-  *) echo 'Unsupported macOS CPU architecture.' >&2; exit 1 ;;
-esac
+target=aarch64-apple-darwin
 
 if [ "$mode" = --check ]; then
   if command -v rindle >/dev/null 2>&1; then rindle --version; else echo 'Rindle is not installed on PATH.'; fi
@@ -96,9 +99,8 @@ source_app="$source_dir/ScopedSafariHelper.app"
 [ -z "$(find "$source_dir" -type l -print -quit)" ] || { echo 'Release contains unexpected symlinks.' >&2; exit 1; }
 codesign --verify --strict --deep "$source_app"
 codesign -dv --verbose=2 "$source_app" 2>&1 | grep -q 'Signature=adhoc' || { echo 'Release app must be ad-hoc signed.' >&2; exit 1; }
-case "$target" in aarch64-apple-darwin) arch=arm64 ;; *) arch=x86_64 ;; esac
-lipo "$source_cli" -verify_arch "$arch"
-lipo "$source_app/Contents/MacOS/RindleScopedProbe" -verify_arch "$arch"
+lipo "$source_cli" -verify_arch arm64
+lipo "$source_app/Contents/MacOS/RindleScopedProbe" -verify_arch arm64
 
 mkdir -p "$install_dir" "$app_dir"
 [ ! -L "$install_dir" ] && [ ! -L "$app_dir" ] || { echo 'Refusing symlinked installation directories.' >&2; exit 1; }

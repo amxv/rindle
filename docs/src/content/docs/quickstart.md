@@ -12,7 +12,7 @@ You only need to set it up once.
 
 ## Before you begin
 
-You'll need a Mac running **macOS 14 or later** (Apple Silicon or Intel), an iPhone, and [Dia](https://www.diabrowser.com/) installed on your Mac.
+You'll need a Mac with Apple silicon running **macOS 14 or later**, an iPhone, and [Dia](https://www.diabrowser.com/) installed on your Mac.
 
 Make sure **Safari is enabled in iCloud** on *both* devices. On your iPhone, open Settings → your Apple Account → iCloud and check Safari. Do the same in System Settings on your Mac. The exact menu wording can vary by macOS and iOS version.
 

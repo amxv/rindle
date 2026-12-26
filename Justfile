@@ -50,12 +50,10 @@ docs-test:
 
 release-plan:
     @echo "macOS: rindle-aarch64-apple-darwin.tar.gz + .sha256"
-    @echo "macOS: rindle-x86_64-apple-darwin.tar.gz + .sha256"
     @echo "Installer: rindle-installer.sh (website: install.sh)"
 
 release-build-local:
-    ./scripts/package-release.sh aarch64-apple-darwin
-    ./scripts/package-release.sh x86_64-apple-darwin
+    ./scripts/package-release.sh
 
 release-tag version:
     #!/usr/bin/env bash

@@ -8,7 +8,7 @@ Safari on your iPhone. Dia on your Mac. Rindle makes the websites you've visited
 
 ## Install
 
-Requires macOS 14 or later (Apple Silicon or Intel).
+Requires macOS 14 or later on a Mac with Apple silicon.
 
 ```sh
 curl -fsSL https://rindle.ashray.xyz/install.sh | sh

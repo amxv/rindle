@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
 # Package the ad-hoc-signed sandboxed Safari helper and the Rust CLI in
-# an architecture-specific .tar.gz archive, with a SHA-256 sidecar.
+# one .tar.gz archive for Apple silicon, with a SHA-256 sidecar.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-target="${1:?Usage: scripts/package-release.sh aarch64-apple-darwin|x86_64-apple-darwin}"
-case "$target" in
-  aarch64-apple-darwin) arch=arm64 ;;
-  x86_64-apple-darwin) arch=x86_64 ;;
-  *) echo "Unsupported Rindle release target: $target" >&2; exit 2 ;;
-esac
+target=aarch64-apple-darwin
+arch=arm64
 
 version="$(sed -n '/^\[package\]/,/^\[/s/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid Cargo version' >&2; exit 1; }

@@ -33,7 +33,6 @@ fi
 # Do not regress to the Developer ID/notarization-only setup path.
 grep -q 'codesign --force --sign -' scripts/package-release.sh
 grep -q 'rindle-aarch64-apple-darwin.tar.gz' .github/workflows/release.yml
-grep -q 'rindle-x86_64-apple-darwin.tar.gz' .github/workflows/release.yml
 grep -q 'shasum -a 256 -c' docs/public/install.sh
 grep -q 'RINDLE_INSTALL_SKIP_SETUP' docs/public/install.sh
 echo "Rindle v$version release preflight passed; no Apple Developer ID or notarization required."

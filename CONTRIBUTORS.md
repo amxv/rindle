@@ -34,4 +34,4 @@ The docs live in `docs/` with Astro and ZueDocs. GitHub Actions deploys changed 
 
 ## Distribution
 
-Rindle uses macOS-only GitHub Releases (Apple Silicon and Intel), without npm publishing, Linux, Windows or a menu bar app. `scripts/package-release.sh` builds the CLI and sandboxed helper archives; `.github/workflows/release.yml` runs smoke tests and publishes the checked archives. Follow `.agents/skills/release/SKILL.md` for the release process, and verify real Safari ↔ Dia syncing before publishing.
+Rindle uses macOS-only GitHub Releases (Apple silicon only), without npm publishing, Linux, Windows or a menu bar app. `scripts/package-release.sh` builds the CLI and sandboxed helper archive; `.github/workflows/release.yml` runs smoke tests and publishes the checked archive. Follow `.agents/skills/release/SKILL.md` for the release process, and verify real Safari ↔ Dia syncing before publishing.
